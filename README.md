@@ -10,31 +10,6 @@ de un dado.
 Proyecto desarrollado para la asignatura **Fundamentos de Inteligencia Artificial**
 — Grado en Ingeniería Matemática, Universidad CEU San Pablo.
 
----
-
-## 📋 Requisitos
-
-- Python 3.8 o superior
-- No requiere librerías externas
-
----
-
-## ▶️ Cómo ejecutar
-
-```bash
-python juego_ciudad.py
-```
-
-Al iniciar, el programa solicitará:
-
-| Parámetro | Descripción |
-|---|---|
-| Nombre de los jugadores | Identificador que aparecerá durante la partida |
-| Modo de juego | `humano` (introduces coordenadas) o `auto` (el sistema juega solo) |
-| Semilla aleatoria | Opcional — permite repetir una partida con las mismas tiradas |
-| Mostrar tablero | Si deseas ver el estado del tablero tras cada turno |
-
----
 
 ## 🎮 Cómo se juega
 
