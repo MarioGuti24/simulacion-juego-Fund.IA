@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🏙️ Red Urbana</title>
+<style>
+/* ════════════════════════════════
+   VARIABLES & RESET
+   ════════════════════════════════ */
+:root {
+  --j1: #00b4d8; --j1d: #0077b6;
+  --j2: #f72585; --j2d: #c1121f;
+  --gold: #ffd60a;
+  /* Cell size: desktop 38px, scales down on mobile */
+  --cell: 38px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { font-size: 16px; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: radial-gradient(ellipse at top, #1a1a4e 0%, #0a0a1a 80%);
+  min-height: 100vh; min-height: 100dvh;
+  color: #fff; overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ════════════════════════════════
+   SCREENS
+   ════════════════════════════════ */
+.screen { display: none; }
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100vh; min-height: 100dvh; padding: 16px; }
+
+/* ════════════════════════════════
+   SETUP SCREEN
+   ════════════════════════════════ */
+.setup-card {
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15);
+  border-radius: 24px; padding: 32px; max-width: 640px; width: 100%;
+  backdrop-filter: blur(12px); box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.logo h1 {
+  font-size: clamp(2rem, 8vw, 3rem); font-weight: 900; text-align: center;
+  background: linear-gradient(135deg,#00d2ff,#7b2ff7,#ff006e);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.logo p { color: #aaa; text-align: center; margin: 6px 0 28px; font-size: clamp(.78rem,.78rem + .2vw,.95rem); }
+.player-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: start; margin-bottom: 28px; }
+.player-card { background: rgba(255,255,255,.06); border-radius: 14px; padding: 18px 14px; border: 2px solid transparent; }
+.player-card.p1 { border-color: var(--j1); }
+.player-card.p2 { border-color: var(--j2); }
+.player-card h3 { font-size: .9rem; margin-bottom: 12px; }
+.player-card.p1 h3 { color: var(--j1); }
+.player-card.p2 h3 { color: var(--j2); }
+.vs-badge { width: 38px; height: 38px; border-radius: 50%; background: var(--gold); color: #000;
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .8rem; margin-top: 20px; }
+input[type=text], select {
+  width: 100%; padding: 9px 12px; border-radius: 10px;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+  color: #fff; font-size: .9rem; margin-bottom: 10px; outline: none;
+}
+input:focus, select:focus { border-color: var(--gold); }
+select option { background: #1a1a3e; }
+/* ── BUTTONS ── */
+.btn { padding: 13px 28px; border-radius: 50px; border: none; cursor: pointer;
+  font-size: 1rem; font-weight: 700; transition: all .2s; touch-action: manipulation; }
+.btn-start { background: linear-gradient(135deg,#7b2ff7,#00b4d8); color: #fff;
+  display: block; margin: 0 auto; box-shadow: 0 4px 20px rgba(123,47,247,.4); width: 100%; }
+.btn-start:active { transform: scale(.97); }
+.btn-dice { background: linear-gradient(135deg,var(--gold),#ff9f1c); color: #000;
+  box-shadow: 0 4px 16px rgba(255,214,10,.3); font-size: .9rem; padding: 12px 20px; }
+.btn-dice:active:not(:disabled) { transform: scale(.96); }
+.btn-dice:disabled { opacity: .35; cursor: not-allowed; }
+
+/* ════════════════════════════════
+   INITIAL ROLL SCREEN
+   ════════════════════════════════ */
+#roll-screen.active { gap: 20px; }
+.roll-card { background: rgba(255,255,255,.07); border-radius: 20px; padding: 36px 40px;
+  text-align: center; border: 1px solid rgba(255,255,255,.12); max-width: 420px; width: 100%; }
+.roll-card h2 { font-size: clamp(1.1rem,4vw,1.5rem); margin-bottom: 24px; }
+.roll-area { display: flex; gap: 40px; justify-content: center; align-items: center; margin-bottom: 20px; }
+.roll-player .pname { font-size: .95rem; margin-bottom: 10px; font-weight: 600; }
+.die-big { width: 64px; height: 64px; border-radius: 12px; font-size: 2.1rem;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.08); border: 3px solid rgba(255,255,255,.2); }
+.die-big.p1 { border-color: var(--j1); } .die-big.p2 { border-color: var(--j2); }
+.die-big.spin { animation: spin .6s ease-out; }
+@keyframes spin { 0%{transform:rotate(0)scale(1)}30%{transform:rotate(180deg)scale(1.2)}70%{transform:rotate(300deg)scale(.9)}100%{transform:rotate(360deg)scale(1)} }
+.roll-msg { min-height: 28px; color: var(--gold); font-size: .9rem; margin-bottom: 20px; }
+
+/* ════════════════════════════════
+   GAME SCREEN — DESKTOP (> 700px)
+   ════════════════════════════════ */
+#game-screen.active { padding: 10px; }
+.game-layout { display: flex; gap: 12px; align-items: flex-start; width: 100%; max-width: 1200px; }
+
+/* Side panels (desktop) */
+.side-panel { background: rgba(255,255,255,.07); border-radius: 18px; padding: 14px;
+  width: 170px; flex-shrink: 0; border: 2px solid rgba(255,255,255,.08); }
+.side-panel.p1 { border-color: rgba(0,180,216,.35); }
+.side-panel.p2 { border-color: rgba(247,37,133,.35); }
+.sp-name { font-size: .9rem; font-weight: 700; }
+.side-panel.p1 .sp-name { color: var(--j1); }
+.side-panel.p2 .sp-name { color: var(--j2); }
+.sp-role { font-size: .68rem; color: #888; margin-bottom: 8px; }
+.sp-score { font-size: 2rem; font-weight: 900; text-align: center; margin: 6px 0; }
+.sp-score small { font-size: .6rem; font-weight: 400; color: #999; display: block; }
+.sp-turns { font-size: .75rem; color: #bbb; text-align: center; }
+.sp-turns strong { font-size: 1.2rem; display: block; }
+.side-panel.p1 .sp-turns strong { color: var(--j1); }
+.side-panel.p2 .sp-turns strong { color: var(--j2); }
+.indicator { width: 10px; height: 10px; border-radius: 50%; margin: 4px auto 6px; }
+.ind-on  { background: var(--gold); box-shadow: 0 0 10px var(--gold); animation: blink 1s infinite; }
+.ind-off { background: #333; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.35} }
+.legend { margin-top: 10px; font-size: .7rem; }
+.li { display: flex; align-items: center; gap: 6px; margin: 3px 0; color: #ccc; }
+.ld { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
+.dice-ref { margin-top: 10px; font-size: .66rem; color: #777; }
+.dice-ref div { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+
+/* ── Top bar for MOBILE (hidden on desktop) ── */
+.mobile-topbar { display: none; }
+
+/* Center area */
+.center-area { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.status-bar { width: 100%; background: rgba(255,255,255,.06); border-radius: 12px;
+  padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-turn { font-size: .85rem; font-weight: 700; white-space: nowrap; }
+.st-action { font-size: .74rem; color: #ccc; flex: 1; text-align: center; line-height: 1.3; }
+.dice-box { display: flex; align-items: center; gap: 8px; }
+.dice-face { width: 46px; height: 46px; border-radius: 9px; background: #fff; color: #111;
+  display: flex; align-items: center; justify-content: center; font-size: 1.7rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,.5); flex-shrink: 0; }
+.dice-face.rolling { animation: spin .45s ease-out; }
+
+/* ════════════════════════════════
+   BOARD
+   ════════════════════════════════ */
+.board-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+#board {
+  display: grid;
+  grid-template-columns: repeat(14, var(--cell));
+  grid-template-rows: repeat(14, var(--cell));
+  gap: 1px; background: #0a0a1a;
+  border: 2px solid rgba(255,255,255,.08); border-radius: 3px;
+}
+.cell {
+  width: var(--cell); height: var(--cell);
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--cell) * .55); position: relative;
+  cursor: default; transition: transform .1s; user-select: none;
+  touch-action: manipulation;
+}
+/* Cell backgrounds */
+.cell-empty  { background: #181830; }
+.cell-th1    { background: #160040; }
+.cell-th2    { background: #400010; }
+.cell-road1  { background: #0a3050; }
+.cell-road2  { background: #502808; }
+.cell-house1 { background: #003080; }
+.cell-house2 { background: #7a0020; }
+.cell-park1  { background: #083828; }
+.cell-park2  { background: #1a3808; }
+.cell-urb1   { background: #080850; }
+.cell-urb2   { background: #38000c; }
+/* Valid / Bomb */
+.cell-valid { background: #0a3010 !important; cursor: pointer;
+  outline: 2px solid #4caf50; outline-offset: -2px; animation: va 1.3s infinite; }
+@keyframes va { 0%,100%{outline-color:#4caf50}50%{outline-color:#81c784;box-shadow:inset 0 0 8px rgba(76,175,80,.4)} }
+.cell-valid:active { transform: scale(1.12); z-index: 5; }
+.cell-urb-hint { outline: 1px solid rgba(76,175,80,.3); outline-offset: -1px; }
+.cell-bomb { background: #380808 !important; cursor: pointer;
+  outline: 2px solid #f44336; outline-offset: -2px; animation: ba 1.3s infinite; }
+@keyframes ba { 0%,100%{outline-color:#f44336}50%{outline-color:#ef9a9a;box-shadow:inset 0 0 8px rgba(244,67,54,.4)} }
+.cell-bomb:active { transform: scale(1.12); z-index: 5; }
+.cell-urb-bomb { outline: 1px solid rgba(244,67,54,.3); outline-offset: -1px; }
+/* Road dot */
+.rdot { width: calc(var(--cell) * .28); height: calc(var(--cell) * .28); border-radius: 50%; }
+.rdot1 { background: #00b4d8; box-shadow: 0 0 4px #00b4d8; }
+.rdot2 { background: #f72585; box-shadow: 0 0 4px #f72585; }
+
+/* ── Log ── */
+.log-box { width: 100%; background: rgba(0,0,0,.4); border-radius: 10px;
+  padding: 7px 11px; max-height: 90px; overflow-y: auto;
+  border: 1px solid rgba(255,255,255,.07); font-size: .71rem; }
+.le { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.04); color: #aaa; }
+.le:last-child { border-bottom: none; }
+.le-j1 { color: #90caf9; } .le-j2 { color: #ffab91; }
+.le-ev { color: #fff176; } .le-warn { color: #ef9a9a; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+
+/* ════════════════════════════════
+   GAME OVER
+   ════════════════════════════════ */
+#gameover-screen.active { gap: 20px; }
+.go-card { background: rgba(255,255,255,.08); border-radius: 24px; padding: 40px 32px;
+  text-align: center; max-width: 440px; width: 100%; border: 1px solid rgba(255,255,255,.15); }
+.go-trophy { font-size: clamp(3.5rem,12vw,5rem); margin-bottom: 10px; }
+.go-title { font-size: clamp(1.4rem,5vw,2rem); font-weight: 900; margin-bottom: 6px; }
+.go-sub { color: #aaa; margin-bottom: 24px; font-size: .9rem; }
+.score-row { display: flex; gap: 16px; justify-content: center; margin-bottom: 24px; }
+.score-box { padding: 14px 24px; border-radius: 12px; }
+.score-box.s1 { background: rgba(0,180,216,.12); border: 1px solid var(--j1); }
+.score-box.s2 { background: rgba(247,37,133,.12); border: 1px solid var(--j2); }
+.score-box h3 { font-size: .78rem; margin-bottom: 4px; color: #ccc; }
+.score-box .pts { font-size: 2rem; font-weight: 900; }
+
+/* ════════════════════════════════
+   RESPONSIVE — MOBILE (≤ 700px)
+   ════════════════════════════════ */
+@media (max-width: 700px) {
+  /* Compute cell size from viewport: fit 14 cells in (100vw - padding - gaps) */
+  :root { --cell: calc((100vw - 20px - 13px) / 14); }
+
+  /* Setup */
+  .setup-card { padding: 24px 18px; border-radius: 18px; }
+  .player-row { grid-template-columns: 1fr auto 1fr; gap: 8px; }
+  .player-card { padding: 14px 10px; border-radius: 12px; }
+  .vs-badge { width: 32px; height: 32px; font-size: .7rem; margin-top: 16px; }
+
+  /* Roll */
+  .roll-card { padding: 28px 20px; }
+
+  /* Game — switch to vertical layout */
+  #game-screen.active { padding: 8px; }
+  .game-layout { flex-direction: column; align-items: stretch; gap: 8px; }
+  /* Hide desktop side-panels */
+  .side-panel { display: none; }
+  /* Show mobile top bar */
+  .mobile-topbar {
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    background: rgba(255,255,255,.06); border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.08);
+  }
+  .mt-player { padding: 8px 10px; }
+  .mt-player.mt-p1 { border-right: 1px solid rgba(255,255,255,.06); }
+  .mt-player.mt-p2 { text-align: right; }
+  .mt-ind { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-bottom: 2px; }
+  .mt-name { font-size: .72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-p1 .mt-name { color: var(--j1); }
+  .mt-p2 .mt-name { color: var(--j2); }
+  .mt-score { font-size: 1.3rem; font-weight: 900; line-height: 1; }
+  .mt-turns { font-size: .62rem; color: #999; }
+  .mt-center { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 8px; gap: 2px; }
+  .mt-center .dice-face-sm { width: 36px; height: 36px; background: #fff; color: #111; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.3rem; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  .mt-center .mt-roll-btn { background: linear-gradient(135deg,var(--gold),#ff9f1c); border: none;
+    color: #000; border-radius: 6px; padding: 4px 8px; font-size: .65rem; font-weight: 700; cursor: pointer;
+    touch-action: manipulation; }
+  .mt-center .mt-roll-btn:disabled { opacity:.35; }
+
+  /* Status bar compact on mobile */
+  .status-bar { padding: 7px 10px; border-radius: 10px; gap: 6px; }
+  .st-turn { font-size: .78rem; }
+  .st-action { font-size: .68rem; }
+  /* Hide the desktop dice-box from status bar on mobile */
+  .status-bar .dice-box { display: none; }
+
+  /* Board full width */
+  .board-scroll { width: 100%; }
+  #board { margin: 0 auto; }
+
+  /* Log smaller on mobile */
+  .log-box { max-height: 72px; font-size: .66rem; }
+
+  /* Game over */
+  .go-card { padding: 28px 20px; border-radius: 18px; }
+  .score-row { gap: 12px; }
+  .score-box { padding: 12px 18px; }
+}
+
+/* ════════════════════════════════
+   SMALL PHONES (≤ 380px)
+   ════════════════════════════════ */
+@media (max-width: 380px) {
+  .player-row { grid-template-columns: 1fr; gap: 10px; }
+  .vs-badge { margin: 0 auto; }
+  .player-card { padding: 14px; }
+  .mt-name { max-width: 70px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════ SETUP ════ -->
+<div id="setup-screen" class="screen active">
+  <div class="setup-card">
+    <div class="logo">
+      <h1>🏙️ Red Urbana</h1>
+      <p>Simulación estratégica de desarrollo urbano · Fundamentos de IA</p>
+    </div>
+    <div class="player-row">
+      <div class="player-card p1">
+        <h3>⬡ Jugador 1</h3>
+        <input type="text" id="p1-name" placeholder="Nombre" value="Jugador 1">
+        <select id="p1-mode">
+          <option value="human">👤 Humano</option>
+          <option value="ai">🤖 IA Automática</option>
+        </select>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="player-card p2">
+        <h3>⬡ Jugador 2</h3>
+        <input type="text" id="p2-name" placeholder="Nombre" value="Jugador 2">
+        <select id="p2-mode">
+          <option value="human">👤 Humano</option>
+          <option value="ai">🤖 IA Automática</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-start" onclick="startSetup()">🎲 ¡Comenzar Partida!</button>
+  </div>
+</div>
+
+<!-- ════ INITIAL ROLL ════ -->
+<div id="roll-screen" class="screen">
+  <div class="roll-card">
+    <h2>🎲 Tirada inicial</h2>
+    <div class="roll-area">
+      <div class="roll-player">
+        <div class="pname" id="rn1" style="color:var(--j1)">—</div>
+        <div class="die-big p1" id="die1">❓</div>
+      </div>
+      <div style="font-size:1.8rem;color:#444">⚔️</div>
+      <div class="roll-player">
+        <div class="pname" id="rn2" style="color:var(--j2)">—</div>
+        <div class="die-big p2" id="die2">❓</div>
+      </div>
+    </div>
+    <div class="roll-msg" id="roll-msg"></div>
+    <button class="btn btn-dice" id="roll-init-btn" style="width:100%" onclick="doInitialRoll()">🎲 Tirar Dados</button>
+  </div>
+</div>
+
+<!-- ════ GAME ════ -->
+<div id="game-screen" class="screen">
+  <div class="game-layout">
+
+    <!-- ── Desktop side panel J1 ── -->
+    <div class="side-panel p1">
+      <div class="indicator ind-on" id="ind1-desk"></div>
+      <div class="sp-name" id="pn1-desk">Jugador 1</div>
+      <div class="sp-role">J1 · Esquina superior izq. 🏛️</div>
+      <div class="sp-score" id="sc1-desk">0<small>puntos</small></div>
+      <div class="sp-turns">Turnos restantes<strong id="tr1-desk">25</strong></div>
+      <div class="legend">
+        <div class="li"><div class="ld" style="background:#0a3050"></div>Camino (0 pts)</div>
+        <div class="li"><div class="ld" style="background:#003080"></div>🏠 Casa (2 pts)</div>
+        <div class="li"><div class="ld" style="background:#083828"></div>🌳 Parque (1 pt)</div>
+        <div class="li"><div class="ld" style="background:#080850"></div>🏢 Urb. (4 pts)</div>
+        <div class="li"><div class="ld" style="background:#160040"></div>🏛️ Ayuntamiento</div>
+      </div>
+      <div class="dice-ref">
+        <div>🎲1 → 1 camino</div><div>🎲2 → 2 caminos</div>
+        <div>🎲3 → casa / camino</div><div>🎲4 → parque / camino</div>
+        <div>🎲5 → urb / 2 caminos</div><div>🎲6 → 💥 bombardeo</div>
+      </div>
+    </div>
+
+    <!-- ── CENTER ── -->
+    <div class="center-area">
+
+      <!-- Mobile top bar (visible only on mobile) -->
+      <div class="mobile-topbar">
+        <!-- J1 column -->
+        <div class="mt-player mt-p1">
+          <div><span class="mt-ind ind-on" id="ind1-mob"></span></div>
+          <div class="mt-name" id="pn1-mob">J1</div>
+          <div class="mt-score" id="sc1-mob">0</div>
+          <div class="mt-turns" id="tr1-mob">25 turnos</div>
+        </div>
+        <!-- Center: dice + roll button -->
+        <div class="mt-center">
+          <div class="dice-face-sm" id="dice-face-mob">🎲</div>
+          <button class="mt-roll-btn" id="roll-btn-mob" onclick="playerRoll()" disabled>TIRAR</button>
+        </div>
+        <!-- J2 column -->
+        <div class="mt-player mt-p2">
+          <div><span class="mt-ind ind-off" id="ind2-mob"></span></div>
+          <div class="mt-name" id="pn2-mob">J2</div>
+          <div class="mt-score" id="sc2-mob">0</div>
+          <div class="mt-turns" id="tr2-mob">25 turnos</div>
+        </div>
+      </div>
+
+      <!-- Status bar -->
+      <div class="status-bar">
+        <div class="st-turn" id="st-turn">—</div>
+        <div class="st-action" id="st-action">Preparando…</div>
+        <!-- Desktop dice+button (hidden on mobile) -->
+        <div class="dice-box">
+          <div class="dice-face" id="dice-face-desk">🎲</div>
+          <button class="btn btn-dice" id="roll-btn-desk" onclick="playerRoll()" disabled>Tirar Dado</button>
+        </div>
+      </div>
+
+      <!-- Board -->
+      <div class="board-scroll">
+        <div id="board"></div>
+      </div>
+
+      <!-- Log -->
+      <div class="log-box" id="log-box"><div class="le le-ev">¡Bienvenido a Red Urbana!</div></div>
+    </div>
+
+    <!-- ── Desktop side panel J2 ── -->
+    <div class="side-panel p2">
+      <div class="indicator ind-off" id="ind2-desk"></div>
+      <div class="sp-name" id="pn2-desk">Jugador 2</div>
+      <div class="sp-role">J2 · Esquina inferior der. 🏛️</div>
+      <div class="sp-score" id="sc2-desk">0<small>puntos</small></div>
+      <div class="sp-turns">Turnos restantes<strong id="tr2-desk">25</strong></div>
+      <div class="legend">
+        <div class="li"><div class="ld" style="background:#502808"></div>Camino (0 pts)</div>
+        <div class="li"><div class="ld" style="background:#7a0020"></div>🏠 Casa (2 pts)</div>
+        <div class="li"><div class="ld" style="background:#1a3808"></div>🌳 Parque (1 pt)</div>
+        <div class="li"><div class="ld" style="background:#38000c"></div>🏢 Urb. (4 pts)</div>
+        <div class="li"><div class="ld" style="background:#400010"></div>🏛️ Ayuntamiento</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════ GAME OVER ════ -->
+<div id="gameover-screen" class="screen">
+  <div class="go-card">
+    <div class="go-trophy" id="go-troph">🏆</div>
+    <div class="go-title" id="go-title">Fin de la Partida</div>
+    <div class="go-sub" id="go-sub">—</div>
+    <div class="score-row">
+      <div class="score-box s1"><h3 id="go-n1">J1</h3><div class="pts" id="go-s1">0</div><small>pts</small></div>
+      <div class="score-box s2"><h3 id="go-n2">J2</h3><div class="pts" id="go-s2">0</div><small>pts</small></div>
+    </div>
+    <button class="btn btn-start" onclick="goSetup()">🔄 Nueva Partida</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════
+   CONSTANTS
+   ════════════════════════════════ */
+const R=14,C=14,MAX=25;
+const E=0,TH=1,RD=2,HS=3,PK=4,UB=5;
+const FACES=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+const ICON={[E]:'', [TH]:'🏛️', [RD]:'', [HS]:'🏠', [PK]:'🌳', [UB]:'🏢'};
+const PROT=new Set(['0,1','1,0','1,1','13,12','12,13','12,12']);
+const D4=[[-1,0],[1,0],[0,-1],[0,1]];
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+
+/* ════════════════════════════════
+   STATE
+   ════════════════════════════════ */
+let G={};
+
+function mkBoard(){
+  const b=Array.from({length:R},()=>Array.from({length:C},()=>({t:E,p:0,uid:null})));
+  b[0][0]={t:TH,p:1,uid:'atj1'};
+  b[13][13]={t:TH,p:2,uid:'atj2'};
+  return b;
+}
+function initGame(n1,m1,n2,m2){
+  G={board:mkBoard(),pl:{1:{name:n1,mode:m1},2:{name:n2,mode:m2}},
+    cur:1,tl:{1:MAX,2:MAX},sc:{1:0,2:0},dv:0,
+    phase:'roll',at:'',rn:0,vm:[],uid:0,done:false};
+}
+
+/* ════════════════════════════════
+   HELPERS
+   ════════════════════════════════ */
+const cl=(r,c)=>G.board[r][c];
+const ib=(r,c)=>r>=0&&r<R&&c>=0&&c<C;
+const mt=(r,c)=>ib(r,c)&&G.board[r][c].t===E;
+const prot=(r,c)=>PROT.has(r+','+c);
+const opp=p=>p===1?2:1;
+const die=()=>Math.floor(Math.random()*6)+1;
+const nuid=()=>'u'+(++G.uid);
+
+function adj4(r,c){return D4.map(([dr,dc])=>[r+dr,c+dc]).filter(([nr,nc])=>ib(nr,nc));}
+function adj4has(r,c,p,types){return adj4(r,c).some(([nr,nc])=>{const x=cl(nr,nc);return x.p===p&&types.includes(x.t);});}
+function adj8has(r,c,p,types){return D8.map(([dr,dc])=>[r+dr,c+dc]).filter(([nr,nc])=>ib(nr,nc)).some(([nr,nc])=>{const x=cl(nr,nc);return x.p===p&&types.includes(x.t);});}
+
+/* ════════════════════════════════
+   VALID MOVES
+   ════════════════════════════════ */
+function validRoads(p){
+  const o=[];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(!mt(r,c))continue;
+    if(adj4has(r,c,p,[TH,RD,HS,PK,UB]))o.push([r,c]);
+  }
+  return o;
+}
+function validHouses(p){
+  const o=[];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(!mt(r,c)||prot(r,c))continue;
+    if(!adj4has(r,c,p,[RD]))continue;
+    if(adj8has(r,c,p,[HS,UB,TH]))continue;
+    o.push([r,c]);
+  }
+  return o;
+}
+function validParks(p){
+  const o=[];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(!mt(r,c)||prot(r,c))continue;
+    if(!adj4has(r,c,p,[RD,HS,UB]))continue;
+    o.push([r,c]);
+  }
+  return o;
+}
+function validUrbs(p){
+  const o=[];
+  for(let r=1;r<=11;r++)for(let c=1;c<=11;c++){
+    if(!mt(r,c)||!mt(r+1,c)||!mt(r,c+1)||!mt(r+1,c+1))continue;
+    const border=[[r-1,c],[r-1,c+1],[r+2,c],[r+2,c+1],[r,c-1],[r+1,c-1],[r,c+2],[r+1,c+2]];
+    if(!border.some(([nr,nc])=>ib(nr,nc)&&cl(nr,nc).p===p&&cl(nr,nc).t===RD))continue;
+    let ok=true;
+    for(let dr=-1;dr<=2&&ok;dr++)for(let dc=-1;dc<=2&&ok;dc++){
+      const nr=r+dr,nc=c+dc;
+      if(!ib(nr,nc))continue;
+      const x=cl(nr,nc);
+      if(x.p===p&&[HS,UB,TH].includes(x.t))ok=false;
+    }
+    if(ok)o.push([r,c]);
+  }
+  return o;
+}
+function validBombs(p){
+  const ep=opp(p),o=[],seen=new Set();
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const x=cl(r,c);
+    if(x.p!==ep)continue;
+    if(x.t===HS||x.t===PK)o.push([r,c]);
+    else if(x.t===UB&&!seen.has(x.uid)){seen.add(x.uid);o.push([r,c]);}
+  }
+  return o;
+}
+
+/* ════════════════════════════════
+   MUTATIONS
+   ════════════════════════════════ */
+function placeRoad(r,c,p){G.board[r][c]={t:RD,p,uid:null};}
+function placeHouse(r,c,p){G.board[r][c]={t:HS,p,uid:null};G.sc[p]+=2;}
+function placePark(r,c,p){G.board[r][c]={t:PK,p,uid:null};G.sc[p]+=1;}
+function placeUrb(r,c,p){
+  const id=nuid();
+  G.board[r][c]={t:UB,p,uid:id};G.board[r+1][c]={t:UB,p,uid:id};
+  G.board[r][c+1]={t:UB,p,uid:id};G.board[r+1][c+1]={t:UB,p,uid:id};
+  G.sc[p]+=4;
+}
+function doBomb(r,c){
+  const x=cl(r,c),ep=x.p;
+  if(x.t===UB){
+    const id=x.uid;
+    for(let rr=0;rr<R;rr++)for(let cc=0;cc<C;cc++)
+      if(G.board[rr][cc].uid===id)G.board[rr][cc]={t:E,p:0,uid:null};
+    G.sc[ep]=Math.max(0,G.sc[ep]-4);
+  }else if(x.t===HS){G.board[r][c]={t:E,p:0,uid:null};G.sc[ep]=Math.max(0,G.sc[ep]-2);}
+  else if(x.t===PK){G.board[r][c]={t:E,p:0,uid:null};G.sc[ep]=Math.max(0,G.sc[ep]-1);}
+}
+
+/* ════════════════════════════════
+   TURN FLOW
+   ════════════════════════════════ */
+function applyDice(dv){
+  G.dv=dv; const p=G.cur;
+  function fallRoad(n){
+    const m=validRoads(p);
+    if(!m.length){log('Sin casillas disponibles.','warn');endTurn();return;}
+    G.phase='act';G.at='road';G.rn=n;G.vm=m;
+  }
+  if(dv===1){fallRoad(1);}
+  else if(dv===2){fallRoad(2);}
+  else if(dv===3){
+    const h=validHouses(p);
+    if(h.length){G.phase='act';G.at='house';G.rn=0;G.vm=h;log('🏠 Construye una casa (casillas verdes).','ev');}
+    else{fallRoad(1);log('Sin casillas para casa → construye un camino.','ev');}
+  }else if(dv===4){
+    const pk=validParks(p);
+    if(pk.length){G.phase='act';G.at='park';G.rn=0;G.vm=pk;log('🌳 Construye un parque (casillas verdes).','ev');}
+    else{fallRoad(1);log('Sin casillas para parque → construye un camino.','ev');}
+  }else if(dv===5){
+    const u=validUrbs(p);
+    if(u.length){G.phase='act';G.at='urb';G.rn=0;G.vm=u;log('🏢 Construye una urbanización (clic en esquina verde del bloque).','ev');}
+    else{fallRoad(2);log('Sin espacio para urbanización → construye 2 caminos.','ev');}
+  }else if(dv===6){
+    const b=validBombs(p);
+    if(b.length){G.phase='bomb';G.at='bomb';G.vm=b;log('💥 ¡BOMBARDEO! Haz clic en un edificio enemigo (rojo).','ev');}
+    else{fallRoad(2);log('Sin objetivos de bombardeo → construye 2 caminos.','ev');}
+  }
+  render();updateUI();
+  if(isAI())setTimeout(aiPlay,700);
+}
+
+function onCellClick(r,c){
+  if(G.done)return;
+  const p=G.cur;
+  if(G.phase==='bomb'){
+    const x=cl(r,c),ep=opp(p);
+    if(x.p!==ep||(x.t!==HS&&x.t!==PK&&x.t!==UB))return;
+    const inVm=G.vm.some(([vr,vc])=>vr===r&&vc===c||(x.t===UB&&cl(vr,vc).uid===x.uid));
+    if(!inVm)return;
+    const tname={[HS]:'casa',[PK]:'parque',[UB]:'urbanización'}[x.t];
+    log(`💥 ${G.pl[p].name} bombardea la ${tname} de ${G.pl[ep].name}!`,'ev');
+    doBomb(r,c); endTurn(); return;
+  }
+  if(G.phase!=='act')return;
+  if(!G.vm.some(([vr,vc])=>vr===r&&vc===c))return;
+  if(G.at==='road'){
+    placeRoad(r,c,p);
+    log(`🛣️ ${G.pl[p].name} → camino (${r+1},${c+1})`,p===1?'j1':'j2');
+    G.rn--;
+    if(G.rn>0){
+      G.vm=validRoads(p);
+      if(!G.vm.length){endTurn();return;}
+      render();updateUI();
+      if(isAI())setTimeout(aiPlay,500);
+      return;
+    }
+    endTurn();
+  }else if(G.at==='house'){
+    placeHouse(r,c,p);
+    log(`🏠 ${G.pl[p].name} → casa (${r+1},${c+1}) +2 pts`,p===1?'j1':'j2');
+    endTurn();
+  }else if(G.at==='park'){
+    placePark(r,c,p);
+    log(`🌳 ${G.pl[p].name} → parque (${r+1},${c+1}) +1 pt`,p===1?'j1':'j2');
+    endTurn();
+  }else if(G.at==='urb'){
+    placeUrb(r,c,p);
+    log(`🏢 ${G.pl[p].name} → urb. (${r+1}-${r+2},${c+1}-${c+2}) +4 pts`,p===1?'j1':'j2');
+    endTurn();
+  }
+}
+
+function endTurn(){
+  G.tl[G.cur]--;
+  G.vm=[];G.phase='roll';G.at='';G.rn=0;
+  if(G.tl[1]<=0&&G.tl[2]<=0){gameOver();return;}
+  G.cur=opp(G.cur);
+  render();updateUI();
+  if(isAI())setTimeout(playerRoll,900);
+}
+function isAI(){return G.pl[G.cur].mode==='ai';}
+function aiPlay(){
+  if(G.done)return;
+  if(G.phase==='bomb'||G.phase==='act'){
+    if(!G.vm.length){endTurn();return;}
+    const[r,c]=G.vm[Math.floor(Math.random()*G.vm.length)];
+    onCellClick(r,c);
+  }
+}
+
+/* ════════════════════════════════
+   RENDERING
+   ════════════════════════════════ */
+const BG_CLASS={
+  [E]:'cell-empty',
+  [TH]:{1:'cell-th1',2:'cell-th2'},
+  [RD]:{1:'cell-road1',2:'cell-road2'},
+  [HS]:{1:'cell-house1',2:'cell-house2'},
+  [PK]:{1:'cell-park1',2:'cell-park2'},
+  [UB]:{1:'cell-urb1',2:'cell-urb2'}
+};
+function bgCls(t,p){return t===E?'cell-empty':BG_CLASS[t][p];}
+
+function buildBoard(){
+  const el=document.getElementById('board');
+  el.innerHTML='';
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const d=document.createElement('div');
+    d.className='cell'; d.id=`c${r}_${c}`;
+    d.onclick=(()=>{const rr=r,cc=c;return()=>onCellClick(rr,cc);})();
+    el.appendChild(d);
+  }
+}
+
+function render(){
+  const vmSet=new Set(G.vm.map(([r,c])=>r+','+c));
+  const urbHint=new Set(), urbValid=new Set();
+  if(G.at==='urb'&&G.phase==='act'){
+    G.vm.forEach(([r,c])=>{
+      urbValid.add(r+','+c);
+      urbHint.add((r+1)+','+c); urbHint.add(r+','+(c+1)); urbHint.add((r+1)+','+(c+1));
+    });
+  }
+  const bombSet=new Set(), bombHint=new Set();
+  if(G.phase==='bomb'){
+    G.vm.forEach(([r,c])=>{
+      bombSet.add(r+','+c);
+      const x=G.board[r][c];
+      if(x.t===UB){
+        for(let rr=0;rr<R;rr++)for(let cc=0;cc<C;cc++)
+          if(G.board[rr][cc].uid===x.uid){const k=rr+','+cc;if(k!==r+','+c)bombHint.add(k);}
+      }
+    });
+  }
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const el=document.getElementById('c'+r+'_'+c);
+    if(!el)continue;
+    const x=G.board[r][c],k=r+','+c;
+    let cls='cell '+bgCls(x.t,x.p);
+    if(G.phase==='bomb'){
+      if(bombSet.has(k))cls+=' cell-bomb';
+      else if(bombHint.has(k))cls+=' cell-urb-bomb';
+    }else if(G.phase==='act'){
+      if(G.at==='urb'){
+        if(urbValid.has(k))cls+=' cell-valid';
+        else if(urbHint.has(k))cls+=' cell-urb-hint';
+      }else if(vmSet.has(k))cls+=' cell-valid';
+    }
+    el.className=cls;
+    if(x.t===RD) el.innerHTML=`<div class="rdot ${x.p===1?'rdot1':'rdot2'}"></div>`;
+    else if(x.t===E) el.innerHTML='';
+    else el.innerHTML=`<span style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))">${ICON[x.t]}</span>`;
+  }
+}
+
+/* ════════════════════════════════
+   UI UPDATE (desktop + mobile sync)
+   ════════════════════════════════ */
+function updateUI(){
+  const p=G.cur;
+  const s1=G.sc[1],s2=G.sc[2],t1=G.tl[1],t2=G.tl[2];
+  const n1=G.pl[1].name,n2=G.pl[2].name;
+
+  // ── Desktop panels ──
+  setEl('sc1-desk',s1+'<small>puntos</small>');
+  setEl('sc2-desk',s2+'<small>puntos</small>');
+  setEl('tr1-desk',t1); setEl('tr2-desk',t2);
+  setEl('pn1-desk',n1); setEl('pn2-desk',n2);
+  setInd('ind1-desk',p===1); setInd('ind2-desk',p===2);
+
+  // ── Mobile top bar ──
+  setEl('sc1-mob',s1); setEl('sc2-mob',s2);
+  setEl('tr1-mob',t1+' turnos'); setEl('tr2-mob',t2+' turnos');
+  setEl('pn1-mob',n1); setEl('pn2-mob',n2);
+  setMobInd('ind1-mob',p===1); setMobInd('ind2-mob',p===2);
+
+  // ── Status ──
+  const tn=document.getElementById('st-turn');
+  tn.textContent='Turno de '+G.pl[p].name;
+  tn.style.color=p===1?'var(--j1)':'var(--j2)';
+  const actMap={
+    road:`Elige casilla verde — camino${G.rn>1?' ('+G.rn+' restantes)':''}`,
+    house:'Elige casilla verde — casa 🏠',
+    park:'Elige casilla verde — parque 🌳',
+    urb:'Elige esquina verde del bloque — urbanización 🏢',
+    bomb:'—'
+  };
+  let atxt='Lanza el dado para continuar…';
+  if(G.phase==='bomb')atxt='💥 Haz clic en el edificio rojo para bombardear';
+  else if(G.phase==='act')atxt=actMap[G.at]||'';
+  document.getElementById('st-action').textContent=atxt;
+
+  // ── Dice faces ──
+  const dv=G.dv?FACES[G.dv]:'🎲';
+  setEl('dice-face-desk',dv); setEl('dice-face-mob',dv);
+
+  // ── Roll buttons ──
+  const disabled=G.phase!=='roll'||isAI()||G.done;
+  setDisabled('roll-btn-desk',disabled);
+  setDisabled('roll-btn-mob',disabled);
+}
+
+function setEl(id,html){ const e=document.getElementById(id); if(e)e.innerHTML=html; }
+function setDisabled(id,v){ const e=document.getElementById(id); if(e)e.disabled=v; }
+function setInd(id,on){
+  const e=document.getElementById(id);
+  if(e)e.className='indicator '+(on?'ind-on':'ind-off');
+}
+function setMobInd(id,on){
+  const e=document.getElementById(id);
+  if(e){ e.className='mt-ind '+(on?'ind-on':'ind-off'); e.style.background=on?'var(--gold)':'#333'; }
+}
+
+/* ════════════════════════════════
+   PLAYER ACTION
+   ════════════════════════════════ */
+function playerRoll(){
+  if(G.done||G.phase!=='roll')return;
+  const dv=die();
+  // Animate both dice faces
+  ['dice-face-desk','dice-face-mob'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.classList.add('rolling');setTimeout(()=>el.classList.remove('rolling'),450);}
+  });
+  const p=G.cur;
+  log(`🎲 ${G.pl[p].name} saca un ${dv}`,p===1?'j1':'j2');
+  setTimeout(()=>{
+    setEl('dice-face-desk',FACES[dv]); setEl('dice-face-mob',FACES[dv]);
+    applyDice(dv);
+  },380);
+}
+
+/* ════════════════════════════════
+   LOG
+   ════════════════════════════════ */
+function log(msg,cls=''){
+  const box=document.getElementById('log-box');
+  const d=document.createElement('div');
+  d.className='le'+(cls?' le-'+cls:''); d.textContent=msg;
+  box.appendChild(d);
+  if(box.children.length>100)box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;
+}
+
+/* ════════════════════════════════
+   GAME OVER
+   ════════════════════════════════ */
+function gameOver(){
+  G.done=true;
+  const s1=G.sc[1],s2=G.sc[2],n1=G.pl[1].name,n2=G.pl[2].name;
+  let title,sub,trophy='🏆';
+  if(s1>s2){title=`¡${n1} gana!`;sub=`${n1} ha construido la ciudad más eficiente.`;}
+  else if(s2>s1){title=`¡${n2} gana!`;sub=`${n2} ha construido la ciudad más eficiente.`;}
+  else{title='¡Empate!';sub='Ambos jugadores han empatado en puntuación.';trophy='🤝';}
+  setEl('go-troph',trophy); setEl('go-title',title); setEl('go-sub',sub);
+  setEl('go-n1',n1); setEl('go-n2',n2); setEl('go-s1',s1); setEl('go-s2',s2);
+  showScreen('gameover-screen');
+}
+
+/* ════════════════════════════════
+   SCREENS & SETUP
+   ════════════════════════════════ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.display='none';});
+  const el=document.getElementById(id);
+  el.style.display='flex';
+  requestAnimationFrame(()=>el.classList.add('active'));
+}
+
+let _sd={};
+function startSetup(){
+  _sd={
+    n1:document.getElementById('p1-name').value.trim()||'Jugador 1',
+    m1:document.getElementById('p1-mode').value,
+    n2:document.getElementById('p2-name').value.trim()||'Jugador 2',
+    m2:document.getElementById('p2-mode').value
+  };
+  document.getElementById('rn1').textContent=_sd.n1;
+  document.getElementById('rn2').textContent=_sd.n2;
+  document.getElementById('die1').textContent='❓';
+  document.getElementById('die2').textContent='❓';
+  document.getElementById('roll-msg').textContent='';
+  document.getElementById('roll-init-btn').disabled=false;
+  showScreen('roll-screen');
+}
+
+function doInitialRoll(){
+  const btn=document.getElementById('roll-init-btn');
+  btn.disabled=true;
+  const d1=document.getElementById('die1'),d2=document.getElementById('die2');
+  d1.classList.add('spin');d2.classList.add('spin');
+  d1.textContent='🎲';d2.textContent='🎲';
+  function attempt(){
+    const r1=die(),r2=die();
+    setTimeout(()=>{
+      d1.classList.remove('spin');d2.classList.remove('spin');
+      d1.textContent=FACES[r1];d2.textContent=FACES[r2];
+      const msg=document.getElementById('roll-msg');
+      if(r1===r2){
+        msg.textContent=`Empate ${r1}=${r2} → repitiendo…`;
+        btn.disabled=false;
+        setTimeout(()=>{btn.disabled=true;d1.classList.add('spin');d2.classList.add('spin');setTimeout(attempt,400);},1000);
+      }else{
+        const w=r1>r2?1:2;
+        const wn=w===1?_sd.n1:_sd.n2, ln=w===1?_sd.n2:_sd.n1;
+        msg.textContent=`${wn} (${Math.max(r1,r2)}) > ${ln} (${Math.min(r1,r2)}) → ${wn} empieza`;
+        let fn1,fm1,fn2,fm2;
+        if(w===1){fn1=_sd.n1;fm1=_sd.m1;fn2=_sd.n2;fm2=_sd.m2;}
+        else{fn1=_sd.n2;fm1=_sd.m2;fn2=_sd.n1;fm2=_sd.m1;}
+        setTimeout(()=>launchGame(fn1,fm1,fn2,fm2),1500);
+      }
+    },650);
+  }
+  setTimeout(attempt,200);
+}
+
+function launchGame(n1,m1,n2,m2){
+  initGame(n1,m1,n2,m2);
+  buildBoard();render();updateUI();
+  document.getElementById('log-box').innerHTML='';
+  log(`🏙️ ¡${n1} (J1) vs ${n2} (J2) — ¡que gane el mejor!`,'ev');
+  showScreen('game-screen');
+  if(isAI())setTimeout(playerRoll,1000);
+}
+
+function goSetup(){showScreen('setup-screen');}
+
+// ── Bootstrap ──
+showScreen('setup-screen');
+</script>
+</body>
+</html>
